@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# System
+.DS_Store
+.env
+
+# Custom Modelfiles (can be committed if you want others to use them, or ignored if local)
+# Gemma3-1b-ToolModelfile

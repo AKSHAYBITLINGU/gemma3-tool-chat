@@ -1,0 +1,41 @@
+FROM gemma3:1b
+
+# Add the tool calling template logic
+TEMPLATE """{{- if .System }}<start_of_turn>system
+{{ .System }}<end_of_turn>
+{{- end }}
+{{- if .Tools }}<start_of_turn>system
+You have access to the following tools. To call a tool, respond with a JSON object inside <tool_call> tags.
+Example: <tool_call>{"name": "get_current_time", "arguments": {"timezone": "Asia/Tokyo"}}</tool_call>
+
+Tools:
+{{- range .Tools }}
+{{ . }}
+{{- end }}<end_of_turn>
+{{- end }}
+{{- range .Messages }}
+{{- if eq .Role "user" }}<start_of_turn>user
+{{ .Content }}<end_of_turn>
+{{- else if eq .Role "assistant" }}<start_of_turn>model
+{{- if .Content }}{{ .Content }}{{ end }}
+{{- if .ToolCalls }}
+{{- range .ToolCalls }}<tool_call>{"name": "{{ .Function.Name }}", "arguments": {{ .Function.Arguments }}}</tool_call>{{ end }}
+{{- end }}<end_of_turn>
+{{- else if eq .Role "tool" }}<start_of_turn>user
+[TOOL_RESULT]
+{{ .Content }}
+[/TOOL_RESULT]
+Now summarize this information for the user in plain text.<end_of_turn>
+{{- end }}
+{{- end }}<start_of_turn>model
+"""
+
+SYSTEM """You are a helpful assistant.
+When asked about weather, use 'get_current_weather'.
+When asked about time, use 'get_current_time'.
+When asked about currency, use 'convert_currency'.
+
+To call a tool, you MUST output ONLY the JSON inside <tool_call> tags.
+Example: <tool_call>{"name": "get_current_time", "arguments": {"timezone": "Asia/Tokyo"}}</tool_call>
+
+After you receive the 'Tool result', summarize the answer for the user in plain text. DO NOT call the tool again if you already have the result."""
